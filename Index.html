@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Torf Kalkulator">
+<meta name="theme-color" content="#0a1628">
+<title>Kalkulator Torfu</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:       #0a1628;
+    --bg2:      #111f38;
+    --bg3:      #172544;
+    --card:     #1a2d50;
+    --border:   rgba(100,160,255,0.13);
+    --accent:   #3b82f6;
+    --accent2:  #60a5fa;
+    --gold:     #f59e0b;
+    --red:      #ef4444;
+    --green:    #22c55e;
+    --text:     #e8f0fe;
+    --muted:    #7a9cc8;
+    --input-bg: #0f1e38;
+    --radius:   14px;
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+    --safe-top:    env(safe-area-inset-top, 44px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  /* ── HEADER ── */
+  .app-header {
+    background: linear-gradient(180deg, #0d1e38 0%, var(--bg) 100%);
+    padding: calc(var(--safe-top) + 8px) 20px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .app-header h1 {
+    font-size: 17px; font-weight: 600; letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .app-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; gap: 6px;
+    padding: 12px 16px 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* ── MAIN ── */
+  .main { padding: 14px 16px calc(var(--safe-bottom) + 80px); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 11px 16px;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--accent2);
+    text-transform: uppercase;
+  }
+
+  /* ── SLIDER ROWS ── */
+  .param-row {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+  }
+  .param-label { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .param-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    color: var(--gold);
+    min-width: 80px; text-align: right;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 4px;
+    border-radius: 2px;
+    background: var(--bg2);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 0 2px var(--accent);
+    cursor: pointer;
+  }
+
+  /* ── RESULT ROWS ── */
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-label { font-size: 13px; color: var(--muted); }
+  .result-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    color: var(--text);
+  }
+  .result-row.total { background: rgba(59,130,246,0.08); }
+  .result-row.total .result-label { font-weight: 600; color: var(--text); font-size: 14px; }
+  .result-row.total .result-val { font-size: 16px; color: var(--accent2); }
+
+  /* ── BIG METRIC ── */
+  .metrics-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 14px 12px;
+    text-align: center;
+  }
+  .metric.wide { grid-column: 1 / -1; }
+  .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; letter-spacing: 0.04em; }
+  .metric-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px; font-weight: 500;
+    line-height: 1;
+  }
+  .metric-unit { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .green-val { color: var(--green); }
+  .red-val   { color: var(--red); }
+  .blue-val  { color: var(--accent2); }
+  .gold-val  { color: var(--gold); }
+
+  /* ── MARŻA HERO ── */
+  .marza-hero {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    text-align: center;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .marza-hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(34,197,94,0.06) 0%, transparent 60%);
+    pointer-events: none;
+  }
+  .marza-label { font-size: 12px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+  .marza-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 48px; font-weight: 500; line-height: 1;
+  }
+  .marza-unit { font-size: 16px; color: var(--muted); margin-top: 4px; }
+  .marza-bar-wrap { height: 6px; background: var(--bg2); border-radius: 3px; margin: 14px 0 8px; overflow: hidden; }
+  .marza-bar { height: 100%; border-radius: 3px; transition: width 0.4s ease, background 0.4s; }
+  .marza-footnote { font-size: 11px; color: var(--muted); }
+
+  /* ── SCENARIUSZ TABLE ── */
+  .scen-grid {
+    overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .scen-table {
+    width: 100%; border-collapse: collapse; font-size: 12px;
+    min-width: 340px;
+  }
+  .scen-table th {
+    padding: 8px 10px; font-size: 11px; font-weight: 600;
+    text-align: center; letter-spacing: 0.04em;
+  }
+  .scen-table td {
+    padding: 9px 10px; border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace; text-align: right;
+    font-size: 12px;
+  }
+  .scen-table td:first-child {
+    font-family: 'DM Sans', sans-serif;
+    text-align: left; color: var(--muted); font-size: 12px;
+  }
+  .th-pess { color: var(--red); }
+  .th-base { color: var(--accent2); }
+  .th-opt  { color: var(--green); }
+
+  /* ── BOTTOM HINT ── */
+  .hint-card {
+    background: rgba(59,130,246,0.07);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    font-size: 12px; color: var(--muted);
+    line-height: 1.5; margin-bottom: 12px;
+  }
+  .hint-card strong { color: var(--accent2); font-weight: 500; }
+
+  /* ── INSTALL BADGE ── */
+  .install-badge {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.25);
+    border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px;
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .install-icon { font-size: 22px; flex-shrink: 0; }
+
+  /* ── SECTION DIVIDER ── */
+  .section-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--muted); text-transform: uppercase;
+    padding: 14px 2px 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>Kalkulator Torfu</h1>
+  <p>Ulesie · dz. 020906_2.0006.307/10</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('params')">Parametry</div>
+  <div class="tab" onclick="switchTab('wyniki')">Wyniki</div>
+  <div class="tab" onclick="switchTab('marza')">Marża</div>
+  <div class="tab" onclick="switchTab('scenariusze')">Scenariusze</div>
+  <div class="tab" onclick="switchTab('transport')">Transport</div>
+  <div class="tab" onclick="switchTab('info')">Info</div>
+</div>
+
+<div class="main">
+
+<!-- ══ SCREEN: PARAMETRY ══════════════════════════════════════════════════════ -->
+<div class="screen active" id="screen-params">
+
+  <div class="card">
+    <div class="card-header">Podstawowe</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Cena ropy napędowej</span>
+        <span class="param-value" id="v-ropa">7,80 zł/l</span>
+      </div>
+      <input type="range" id="s-ropa" min="40" max="200" step="1" value="78" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Godziny pracy / dzień</span>
+        <span class="param-value" id="v-godz">10 h</span>
+      </div>
+      <input type="range" id="s-godz" min="4" max="16" step="1" value="10" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Wydajność koparki</span>
+        <span class="param-value" id="v-wyd">50 m³/h</span>
+      </div>
+      <input type="range" id="s-wyd" min="10" max="150" step="5" value="50" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Najem maszyn</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Koparka — najem</span>
+        <span class="param-value" id="v-kop">800 zł/dz.</span>
+      </div>
+      <input type="range" id="s-kop" min="0" max="5000" step="100" value="800" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Wozidło — najem</span>
+        <span class="param-value" id="v-woz">800 zł/dz.</span>
+      </div>
+      <input type="range" id="s-woz" min="0" max="4000" step="100" value="800" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label" id="label-extra1">Taśmociąg — najem</span>
+        <span class="param-value" id="v-extra1">brak</span>
+      </div>
+      <input type="range" id="s-extra1" min="0" max="3000" step="100" value="0" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label" id="label-extra2">Inne urządzenie — najem</span>
+        <span class="param-value" id="v-extra2">brak</span>
+      </div>
+      <input type="range" id="s-extra2" min="0" max="3000" step="100" value="0" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Operatorzy</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Liczba operatorów</span>
+        <span class="param-value" id="v-oper-ile">3 osoby</span>
+      </div>
+      <input type="range" id="s-oper-ile" min="1" max="5" step="1" value="3" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Stawka operatora</span>
+        <span class="param-value" id="v-oper-staw">275 zł/dz.</span>
+      </div>
+      <input type="range" id="s-oper-staw" min="100" max="1000" step="25" value="275" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Koszty zmienne</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Transport do odbiorcy</span>
+        <span class="param-value" id="v-trans">8,00 zł/m³</span>
+      </div>
+      <input type="range" id="s-trans" min="0" max="70" step="1" value="8" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Opłata koncesyjna</span>
+        <span class="param-value" id="v-konc">3,00 zł/m³</span>
+      </div>
+      <input type="range" id="s-konc" min="0" max="50" step="0.5" value="3" oninput="calc()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Inne koszty stałe</span>
+        <span class="param-value" id="v-inne">100 zł/dz.</span>
+      </div>
+      <input type="range" id="s-inne" min="0" max="2000" step="50" value="100" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Cena sprzedaży</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Cena sprzedaży torfu</span>
+        <span class="param-value" id="v-cena">45,00 zł/m³</span>
+      </div>
+      <input type="range" id="s-cena" min="5" max="300" step="1" value="45" oninput="calc()">
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN: WYNIKI ═════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-wyniki">
+
+  <div class="section-title">Dzienny bilans maszyn</div>
+  <div class="card">
+    <div class="result-row"><span class="result-label">Koparka — najem</span><span class="result-val" id="r-kop-naj">—</span></div>
+    <div class="result-row"><span class="result-label">Koparka — paliwo (20 l/h)</span><span class="result-val" id="r-kop-pal">—</span></div>
+    <div class="result-row"><span class="result-label">Wozidło — najem</span><span class="result-val" id="r-woz-naj">—</span></div>
+    <div class="result-row"><span class="result-label">Wozidło — paliwo (15 l/h)</span><span class="result-val" id="r-woz-pal">—</span></div>
+    <div class="result-row"><span class="result-label">Ładowarka — paliwo (20 l/h)</span><span class="result-val" id="r-lad-pal">—</span></div>
+    <div class="result-row"><span class="result-label">Spychacz — paliwo (20 l/h × 4h)</span><span class="result-val" id="r-spy-pal">—</span></div>
+    <div class="result-row" id="row-extra1"><span class="result-label" id="rl-extra1">Taśmociąg — najem</span><span class="result-val" id="r-extra1">—</span></div>
+    <div class="result-row" id="row-extra2"><span class="result-label" id="rl-extra2">Inne urządzenie — najem</span><span class="result-val" id="r-extra2">—</span></div>
+    <div class="result-row"><span class="result-label">Operatorzy</span><span class="result-val" id="r-oper">—</span></div>
+    <div class="result-row"><span class="result-label">Transport + koncesja</span><span class="result-val" id="r-zm">—</span></div>
+    <div class="result-row"><span class="result-label">Inne koszty</span><span class="result-val" id="r-inne-d">—</span></div>
+    <div class="result-row total"><span class="result-label">Razem / dzień</span><span class="result-val" id="r-total">—</span></div>
+  </div>
+
+  <div class="section-title">Kluczowe wskaźniki</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">Wydobycie / dzień</div>
+      <div class="metric-val blue-val" id="m-dzien">—</div>
+      <div class="metric-unit">m³</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Koszt / 1 m³</div>
+      <div class="metric-val gold-val" id="m-m3">—</div>
+      <div class="metric-unit">zł/m³</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Koszt miesięczny</div>
+      <div class="metric-val" id="m-koszt-mies">—</div>
+      <div class="metric-unit">zł (22 dni)</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Koszt sezonu</div>
+      <div class="metric-val" id="m-koszt-sezon">—</div>
+      <div class="metric-unit">zł (100 dni)</div>
+    </div>
+    <div class="metric wide">
+      <div class="metric-label">Wydobycie sezonu</div>
+      <div class="metric-val blue-val" id="m-sezon-m3">—</div>
+      <div class="metric-unit">m³ (100 dni roboczych)</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN: MARŻA ══════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-marza">
+
+  <div class="marza-hero">
+    <div class="marza-label">Marża na 1 m³</div>
+    <div class="marza-number" id="hero-marza">—</div>
+    <div class="marza-unit">zł / m³</div>
+    <div class="marza-bar-wrap"><div class="marza-bar" id="marza-bar" style="width:0%"></div></div>
+    <div class="marza-footnote" id="marza-footnote">—</div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">Zysk dzienny</div>
+      <div class="metric-val" id="m-zysk-d">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Zysk miesięczny</div>
+      <div class="metric-val" id="m-zysk-m">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+    <div class="metric wide">
+      <div class="metric-label">Zysk sezonu (100 dni)</div>
+      <div class="metric-val" id="m-zysk-s" style="font-size:36px">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Próg rentowności</div>
+    <div class="result-row"><span class="result-label">Minimalna cena sprzedaży</span><span class="result-val" id="r-prog">—</span></div>
+    <div class="result-row"><span class="result-label">Twoja cena sprzedaży</span><span class="result-val" id="r-cena-s">—</span></div>
+    <div class="result-row"><span class="result-label">Zapas ponad próg</span><span class="result-val" id="r-zapas">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Struktura kosztów / m³</div>
+    <div class="result-row"><span class="result-label">Paliwo łącznie</span><span class="result-val" id="r-str-pal">—</span></div>
+    <div class="result-row"><span class="result-label">Najem maszyn</span><span class="result-val" id="r-str-naj">—</span></div>
+    <div class="result-row"><span class="result-label">Praca ludzka</span><span class="result-val" id="r-str-prac">—</span></div>
+    <div class="result-row"><span class="result-label">Transport + koncesja</span><span class="result-val" id="r-str-zm">—</span></div>
+    <div class="result-row"><span class="result-label">Inne stałe</span><span class="result-val" id="r-str-inne">—</span></div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN: SCENARIUSZE ═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-scenariusze">
+
+  <div class="hint-card">
+    Porównanie trzech wariantów rynkowych.<br>
+    <strong>Bazowy</strong> = Twoje aktualne parametry z zakładki Parametry.
+  </div>
+
+  <div class="card">
+    <div class="card-header">Założenia scenariuszy</div>
+    <div class="scen-grid">
+      <table class="scen-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;color:var(--muted)">Parametr</th>
+            <th class="th-pess">Pess.</th>
+            <th class="th-base">Bazowy</th>
+            <th class="th-opt">Opt.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Ropa (zł/l)</td><td class="th-pess">9,50</td><td class="th-base" id="sc-ropa">—</td><td class="th-opt">6,50</td></tr>
+          <tr><td>Wydajność (m³/h)</td><td class="th-pess">30</td><td class="th-base" id="sc-wyd">—</td><td class="th-opt">70</td></tr>
+          <tr><td>Cena sprzedaży</td><td class="th-pess">30 zł</td><td class="th-base" id="sc-cena">—</td><td class="th-opt">65 zł</td></tr>
+          <tr><td>Najem koparki</td><td class="th-pess">1 200</td><td class="th-base" id="sc-kop">—</td><td class="th-opt">700</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Wyniki porównawcze</div>
+    <div class="scen-grid">
+      <table class="scen-table">
+        <thead>
+          <tr>
+            <th style="text-align:left;color:var(--muted)">Wskaźnik</th>
+            <th class="th-pess">Pess.</th>
+            <th class="th-base">Bazowy</th>
+            <th class="th-opt">Opt.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Koszt/m³ (zł)</td><td class="th-pess" id="sc-r-pess-m3">—</td><td class="th-base" id="sc-r-base-m3">—</td><td class="th-opt" id="sc-r-opt-m3">—</td></tr>
+          <tr><td>Marża/m³ (zł)</td><td class="th-pess" id="sc-r-pess-mar">—</td><td class="th-base" id="sc-r-base-mar">—</td><td class="th-opt" id="sc-r-opt-mar">—</td></tr>
+          <tr><td>Zysk dzienny</td><td class="th-pess" id="sc-r-pess-d">—</td><td class="th-base" id="sc-r-base-d">—</td><td class="th-opt" id="sc-r-opt-d">—</td></tr>
+          <tr><td>Zysk sezonu</td><td class="th-pess" id="sc-r-pess-s">—</td><td class="th-base" id="sc-r-base-s">—</td><td class="th-opt" id="sc-r-opt-s">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN: TRANSPORT ══════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-transport">
+
+  <div class="card">
+    <div class="card-header">Naczepa / pojemność ładunku</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Pojemność naczepy</span>
+        <span class="param-value" id="tv-naczepa">60 m³</span>
+      </div>
+      <input type="range" id="ts-naczepa" min="32" max="90" step="1" value="60" oninput="calcT()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Liczba kursów dziennie</span>
+        <span class="param-value" id="tv-kursy">3 kursy</span>
+      </div>
+      <input type="range" id="ts-kursy" min="1" max="10" step="1" value="3" oninput="calcT()">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Trasa i koszt</div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Dystans do odbiorcy</span>
+        <span class="param-value" id="tv-km">150 km</span>
+      </div>
+      <input type="range" id="ts-km" min="1" max="1000" step="5" value="150" oninput="calcT()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Stawka za km (TIR / ciągnik)</span>
+        <span class="param-value" id="tv-stawka">4,50 zł/km</span>
+      </div>
+      <input type="range" id="ts-stawka" min="100" max="1200" step="10" value="450" oninput="calcT()">
+    </div>
+    <div class="param-row">
+      <div class="param-top">
+        <span class="param-label">Opłaty drogowe / powrót (%)</span>
+        <span class="param-value" id="tv-dodatek">20%</span>
+      </div>
+      <input type="range" id="ts-dodatek" min="0" max="50" step="5" value="20" oninput="calcT()">
+    </div>
+  </div>
+
+  <div class="section-title">Wyniki transportu</div>
+
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">Koszt kursu</div>
+      <div class="metric-val gold-val" id="tm-kurs">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Koszt / 1 m³</div>
+      <div class="metric-val gold-val" id="tm-m3">—</div>
+      <div class="metric-unit">zł/m³</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Wywóz dzienny</div>
+      <div class="metric-val blue-val" id="tm-dzien-m3">—</div>
+      <div class="metric-unit">m³/dzień</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Koszt dzienny</div>
+      <div class="metric-val" id="tm-dzien-zl">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+    <div class="metric wide">
+      <div class="metric-label">Koszt sezonu (100 dni)</div>
+      <div class="metric-val" id="tm-sezon" style="font-size:28px">—</div>
+      <div class="metric-unit">zł</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Szczegółowe przeliczenie</div>
+    <div class="result-row"><span class="result-label">Dystans (tam i z powrotem)</span><span class="result-val" id="tr-trasa">—</span></div>
+    <div class="result-row"><span class="result-label">Koszt km (stawka × trasa)</span><span class="result-val" id="tr-km-koszt">—</span></div>
+    <div class="result-row"><span class="result-label">Dopłata opłaty/powrót</span><span class="result-val" id="tr-dodatek">—</span></div>
+    <div class="result-row"><span class="result-label">Łączny koszt kursu</span><span class="result-val" id="tr-kurs-total">—</span></div>
+    <div class="result-row"><span class="result-label">Pojemność naczepy</span><span class="result-val" id="tr-pojemnosc">—</span></div>
+    <div class="result-row total"><span class="result-label">Koszt transportu / m³</span><span class="result-val" id="tr-koszt-m3">—</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Tabela — koszt/m³ wg dystansu</div>
+    <div id="t-tabela" style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <thead>
+          <tr>
+            <th style="padding:8px 10px;text-align:left;color:var(--muted);font-size:11px;font-weight:500;border-bottom:1px solid rgba(100,160,255,0.13);">Dystans</th>
+            <th style="padding:8px 10px;text-align:right;color:var(--muted);font-size:11px;font-weight:500;border-bottom:1px solid rgba(100,160,255,0.13);">Koszt kursu</th>
+            <th style="padding:8px 10px;text-align:right;color:var(--muted);font-size:11px;font-weight:500;border-bottom:1px solid rgba(100,160,255,0.13);">zł/m³</th>
+          </tr>
+        </thead>
+        <tbody id="t-tabela-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ SCREEN: INFO ════════════════════════════════════════════════════════════ -->
+<div class="screen" id="screen-info">
+
+  <div class="install-badge">
+    <span class="install-icon">&#x1F4F1;</span>
+    <span>Aby zapisać jako aplikację: naciśnij <strong style="color:var(--gold)">Udostępnij</strong> w Safari → <strong style="color:var(--gold)">Dodaj do ekranu głównego</strong>. Działa bez internetu.</span>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Stałe spalanie maszyn</div>
+    <div class="result-row"><span class="result-label">Koparka (wynajem)</span><span class="result-val">20 l/h</span></div>
+    <div class="result-row"><span class="result-label">Wozidło (wynajem)</span><span class="result-val">15 l/h</span></div>
+    <div class="result-row"><span class="result-label">Ładowarka (własna)</span><span class="result-val">20 l/h</span></div>
+    <div class="result-row"><span class="result-label">Spychacz (własny, 4h/dz.)</span><span class="result-val">20 l/h</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Działka</div>
+    <div class="result-row"><span class="result-label">Numer ewidencyjny</span><span class="result-val" style="font-size:11px">020906_2.0006.307/10</span></div>
+    <div class="result-row"><span class="result-label">Miejscowość</span><span class="result-val">Ulesie</span></div>
+    <div class="result-row"><span class="result-label">Gmina</span><span class="result-val">Mikołowice</span></div>
+    <div class="result-row"><span class="result-label">Staw lewy</span><span class="result-val">~1,8 ha</span></div>
+    <div class="result-row"><span class="result-label">Staw prawy</span><span class="result-val">~1,1 ha</span></div>
+  </div>
+
+  <div class="hint-card">
+    <strong>Ważne:</strong> Kalkulator ma charakter orientacyjny. Nie uwzględnia podatków, kosztów amortyzacji maszyn własnych, ewentualnych opłat środowiskowych ani zmiennych warunków terenowych. Przed rozpoczęciem wydobycia skonsultuj koszty z geologiem i starostwem powiatowym.
+  </div>
+
+</div>
+</div><!-- /main -->
+
+<script>
+function n(v, dec=0) {
+  return v.toLocaleString('pl-PL', {minimumFractionDigits:dec, maximumFractionDigits:dec});
+}
+function zl(v, dec=2) { return n(v,dec) + ' zł'; }
+function setEl(id, val) { var e=document.getElementById(id); if(e) e.textContent=val; }
+function setCol(id, val) {
+  var e=document.getElementById(id); if(!e) return;
+  e.className = e.className.replace(/\b(green-val|red-val|gold-val|blue-val)\b/g,'');
+  if(val>0) e.classList.add('green-val');
+  else if(val<0) e.classList.add('red-val');
+}
+
+function getVal(id, div) {
+  return parseInt(document.getElementById(id).value) / (div||1);
+}
+
+function calcScenario(ropa, wyd, godz, kopNaj, wozNaj, operIle, operStaw, trans, konc, inne, cena, extra) {
+  extra = extra || 0;
+  var m3d   = wyd * godz;
+  var palD  = (20+15+20)*godz*ropa + 20*4*ropa;
+  var najD  = kopNaj + wozNaj + extra;
+  var pracD = operIle * operStaw;
+  var zmD   = (trans+konc) * m3d;
+  var total = palD + najD + pracD + zmD + inne;
+  var km3   = m3d > 0 ? total/m3d : 0;
+  var mar   = cena - km3;
+  return { m3d, palD, najD, pracD, zmD, total, km3, mar,
+           zyskD: mar*m3d, zyskM: mar*m3d*22, zyskS: mar*m3d*100 };
+}
+
+function calc() {
+  var ropa      = getVal('s-ropa', 10);
+  var godz      = getVal('s-godz');
+  var wyd       = getVal('s-wyd');
+  var kopNaj    = getVal('s-kop');
+  var wozNaj    = getVal('s-woz');
+  var extra1    = getVal('s-extra1');
+  var extra2    = getVal('s-extra2');
+  var operIle   = getVal('s-oper-ile');
+  var operStaw  = getVal('s-oper-staw');
+  var trans     = getVal('s-trans');
+  var konc      = getVal('s-konc');
+  var inne      = getVal('s-inne');
+  var cena      = getVal('s-cena');
+
+  // Slider labels
+  setEl('v-ropa',     n(ropa,2)+' zł/l');
+  setEl('v-godz',     godz+' h');
+  setEl('v-wyd',      wyd+' m³/h');
+  setEl('v-kop', kopNaj === 0 ? 'brak' : n(kopNaj)+' zł/dz.');
+  setEl('v-woz', wozNaj === 0 ? 'brak' : n(wozNaj)+' zł/dz.');
+  setEl('v-extra1', extra1 === 0 ? 'brak' : n(extra1)+' zł/dz.');
+  setEl('v-extra2', extra2 === 0 ? 'brak' : n(extra2)+' zł/dz.');
+  setEl('v-oper-ile', operIle+' osob'+(operIle==1?'a':operIle<5?'y':''));
+  setEl('v-oper-staw',n(operStaw)+' zł/dz.');
+  setEl('v-trans',    n(trans,2)+' zł/m³');
+  setEl('v-konc',     n(konc,2)+' zł/m³');
+  setEl('v-inne',     n(inne)+' zł/dz.');
+  setEl('v-cena',     n(cena,2)+' zł/m³');
+
+  var R = calcScenario(ropa,wyd,godz,kopNaj,wozNaj,operIle,operStaw,trans,konc,inne,cena,extra1+extra2);
+
+  // Wyniki — dzienny bilans
+  setEl('r-kop-naj', kopNaj === 0 ? '—' : zl(kopNaj));
+  setEl('r-kop-pal', zl(20*godz*ropa));
+  setEl('r-woz-naj', wozNaj === 0 ? '—' : zl(wozNaj));
+  setEl('r-woz-pal', zl(15*godz*ropa));
+  setEl('r-lad-pal', zl(20*godz*ropa));
+  setEl('r-spy-pal', zl(20*4*ropa));
+
+  var e1 = document.getElementById('row-extra1');
+  var e2 = document.getElementById('row-extra2');
+  if (e1) e1.style.opacity = extra1 === 0 ? '0.35' : '1';
+  if (e2) e2.style.opacity = extra2 === 0 ? '0.35' : '1';
+  setEl('r-extra1', extra1 === 0 ? 'brak' : zl(extra1));
+  setEl('r-extra2', extra2 === 0 ? 'brak' : zl(extra2));
+  setEl('r-oper',    zl(R.pracD));
+  setEl('r-zm',      zl(R.zmD));
+  setEl('r-inne-d',  zl(inne));
+  setEl('r-total',   zl(R.total));
+
+  // Metryki
+  setEl('m-dzien',      n(R.m3d));
+  setEl('m-m3',         n(R.km3,2));
+  setEl('m-koszt-mies', n(R.total*22));
+  setEl('m-koszt-sezon',n(R.total*100));
+  setEl('m-sezon-m3',   n(R.m3d*100));
+
+  // Marża hero
+  var heroEl = document.getElementById('hero-marza');
+  heroEl.textContent = n(R.mar,2);
+  heroEl.className = 'marza-number ' + (R.mar>=0 ? 'green-val' : 'red-val');
+
+  var barPct = Math.max(0, Math.min(100, (R.mar / cena) * 100));
+  var bar = document.getElementById('marza-bar');
+  bar.style.width = barPct+'%';
+  bar.style.background = R.mar >= 0 ? 'var(--green)' : 'var(--red)';
+
+  var fn = R.mar >= 0
+    ? 'Marża ' + n(barPct,1) + '% ceny sprzedaży'
+    : 'Poniżej progu — zwiększ cenę lub zmniejsz koszty';
+  setEl('marza-footnote', fn);
+
+  setEl('m-zysk-d', zl(R.zyskD));
+  setEl('m-zysk-m', zl(R.zyskM));
+  var zyskSEl = document.getElementById('m-zysk-s');
+  zyskSEl.textContent = zl(R.zyskS);
+  zyskSEl.className = 'metric-val ' + (R.zyskS>=0?'green-val':'red-val');
+  zyskSEl.style.fontSize = '28px';
+
+  setCol('m-zysk-d', R.zyskD);
+  setCol('m-zysk-m', R.zyskM);
+
+  setEl('r-prog',   zl(R.km3,2));
+  setEl('r-cena-s', zl(cena,2));
+  var zapas = cena - R.km3;
+  var zapasEl = document.getElementById('r-zapas');
+  zapasEl.textContent = zl(zapas,2);
+  zapasEl.style.color = zapas>=0 ? 'var(--green)' : 'var(--red)';
+
+  var m3dSafe = R.m3d || 1;
+  setEl('r-str-pal',  n(R.palD/m3dSafe,2)+' zł/m³');
+  setEl('r-str-naj',  n((R.najD)/m3dSafe,2)+' zł/m³');
+  setEl('r-str-prac', n(R.pracD/m3dSafe,2)+' zł/m³');
+  setEl('r-str-zm',   n(R.zmD/m3dSafe,2)+' zł/m³');
+  setEl('r-str-inne', n(inne/m3dSafe,2)+' zł/m³');
+
+  // Scenariusze
+  setEl('sc-ropa', n(ropa,2)+' zł');
+  setEl('sc-wyd',  wyd+' m³/h');
+  setEl('sc-cena', n(cena,2)+' zł');
+  setEl('sc-kop',  n(kopNaj)+' zł');
+
+  var Sp = calcScenario(9.5,30,godz,1200,wozNaj,operIle,operStaw,12,konc,inne,30);
+  var Sb = R;
+  var So = calcScenario(6.5,70,godz,700,wozNaj,operIle,operStaw,5,konc,inne,65);
+
+  function fillSc(prefix, S) {
+    setEl(prefix+'-m3',  n(S.km3,2));
+    setEl(prefix+'-mar', n(S.mar,2));
+    setEl(prefix+'-d',   n(S.zyskD));
+    setEl(prefix+'-s',   n(S.zyskS));
+  }
+  fillSc('sc-r-pess', Sp);
+  fillSc('sc-r-base', Sb);
+  fillSc('sc-r-opt',  So);
+}
+
+function calcT() {
+  var naczepa  = parseInt(document.getElementById('ts-naczepa').value);
+  var kursy    = parseInt(document.getElementById('ts-kursy').value);
+  var km       = parseInt(document.getElementById('ts-km').value);
+  var stawkaRaw= parseInt(document.getElementById('ts-stawka').value);
+  var stawka   = stawkaRaw / 100;
+  var dodatekPct = parseInt(document.getElementById('ts-dodatek').value);
+
+  document.getElementById('tv-naczepa').textContent  = naczepa + ' m³';
+  document.getElementById('tv-kursy').textContent    = kursy + (kursy===1?' kurs':kursy<5?' kursy':' kursów');
+  document.getElementById('tv-km').textContent       = n(km) + ' km';
+  document.getElementById('tv-stawka').textContent   = n(stawka,2) + ' zł/km';
+  document.getElementById('tv-dodatek').textContent  = dodatekPct + '%';
+
+  var trasaCalc    = km * 2;
+  var kosztKm      = trasaCalc * stawka;
+  var kosztDodatek = kosztKm * (dodatekPct / 100);
+  var kosztKursu   = kosztKm + kosztDodatek;
+  var kosztM3      = naczepa > 0 ? kosztKursu / naczepa : 0;
+  var dzienM3      = naczepa * kursy;
+  var dzienZl      = kosztKursu * kursy;
+  var sezonZl      = dzienZl * 100;
+
+  setEl('tm-kurs',     n(kosztKursu));
+  setEl('tm-m3',       n(kosztM3,2));
+  setEl('tm-dzien-m3', n(dzienM3));
+  setEl('tm-dzien-zl', n(dzienZl));
+  setEl('tm-sezon',    n(sezonZl));
+
+  setEl('tr-trasa',       n(trasaCalc) + ' km');
+  setEl('tr-km-koszt',    zl(kosztKm));
+  setEl('tr-dodatek',     zl(kosztDodatek));
+  setEl('tr-kurs-total',  zl(kosztKursu));
+  setEl('tr-pojemnosc',   naczepa + ' m³');
+  setEl('tr-koszt-m3',    zl(kosztM3,2));
+
+  var dystanse = [50,100,150,200,300,400,500,600,750,1000];
+  var tbody = document.getElementById('t-tabela-body');
+  tbody.innerHTML = '';
+  dystanse.forEach(function(d) {
+    var kk = d * 2 * stawka * (1 + dodatekPct/100);
+    var km3 = naczepa > 0 ? kk / naczepa : 0;
+    var isActive = (d === km || (km > (dystanse[dystanse.indexOf(d)-1]||0) && km <= d));
+    var bg = isActive ? 'background:rgba(59,130,246,0.13);' : '';
+    var fw = isActive ? 'font-weight:500;' : '';
+    tbody.innerHTML +=
+      '<tr style="'+bg+'">' +
+      '<td style="padding:8px 10px;border-bottom:1px solid rgba(100,160,255,0.08);color:var(--muted);'+fw+'">' + d + ' km</td>' +
+      '<td style="padding:8px 10px;border-bottom:1px solid rgba(100,160,255,0.08);text-align:right;font-family:monospace;'+fw+'">' + n(kk) + ' zł</td>' +
+      '<td style="padding:8px 10px;border-bottom:1px solid rgba(100,160,255,0.08);text-align:right;font-family:monospace;color:var(--gold);'+fw+'">' + n(km3,2) + ' zł</td>' +
+      '</tr>';
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t,i) {
+    t.classList.toggle('active', ['params','wyniki','marza','scenariusze','transport','info'][i] === name);
+  });
+  document.querySelectorAll('.screen').forEach(function(s) {
+    s.classList.remove('active');
+  });
+  document.getElementById('screen-'+name).classList.add('active');
+}
+
+calc();
+calcT();
+</script>
+</body>
+</html>
